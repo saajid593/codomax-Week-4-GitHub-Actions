@@ -1,0 +1,40 @@
+name: TechNova CI Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t technova-website:test .
+
+      - name: Run Docker container
+        run: docker run -d -p 8080:80 --name technova-test technova-website:test
+
+      - name: Test website
+        run: |
+          for i in {1..10}; do
+            if curl -fsS http://localhost:8080/ | grep -q "TechNova"; then
+              echo "Website test passed!"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Website test failed!"
+          docker logs technova-test
+          exit 1
+
+      - name: Stop test container
+        if: always()
+        run: docker rm -f technova-test || true
